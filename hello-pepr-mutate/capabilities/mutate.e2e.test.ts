@@ -50,7 +50,7 @@ describe("mutate.ts", () => {
     it(
       "rejects unsuccessfully Mutate(yay)'d resources",
       async () => {
-        expect(fullCreate(oof)).rejects.toMatchObject({
+        await expect(fullCreate(oof)).rejects.toMatchObject({
           data: { message: expect.stringMatching(/denied the request/) },
         });
       },
@@ -90,7 +90,7 @@ describe("mutate.ts", () => {
     it(
       "rejects unsuccessfully Mutate()'d resources on create",
       async () => {
-        expect(fullCreate(coof)).rejects.toMatchObject({
+        await expect(fullCreate(coof)).rejects.toMatchObject({
           data: { message: expect.stringMatching(/denied the request/) },
         });
       },
@@ -113,7 +113,7 @@ describe("mutate.ts", () => {
       async () => {
         await fullCreate(uoof);
         uoof = { ...uoof, stringData: { uoof: "update-oof" } };
-        expect(K8s(kind.Secret).Apply(uoof)).rejects.toMatchObject({
+        await expect(K8s(kind.Secret).Apply(uoof)).rejects.toMatchObject({
           data: { message: expect.stringMatching(/denied the request/) },
         });
       },
@@ -175,7 +175,7 @@ describe("mutate.ts", () => {
       async () => {
         await fullCreate(oof);
         oof = { ...oof, stringData: { oof: "update-oof" } };
-        expect(K8s(kind.Secret).Apply(oof)).rejects.toMatchObject({
+        await expect(K8s(kind.Secret).Apply(oof)).rejects.toMatchObject({
           data: { message: expect.stringMatching(/denied the request/) },
         });
       },

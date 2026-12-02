@@ -41,7 +41,7 @@ describe("waitLock()", () => {
 
       await waitLock(lockfile, myUnique);
 
-      expect(pfs.stat(lockfile)).resolves.toBeTruthy();
+      await expect(pfs.stat(lockfile)).resolves.toBeTruthy();
       expect(await pfs.readFile(lockfile, "utf8")).toBe(myUnique);
     },
     secs(1),
@@ -57,7 +57,7 @@ describe("waitLock()", () => {
 
       await waitLock(lockfile, myUnique);
 
-      expect(pfs.stat(lockfile)).resolves.toBeTruthy();
+      await expect(pfs.stat(lockfile)).resolves.toBeTruthy();
       expect(await pfs.readFile(lockfile, "utf8")).toBe(myUnique);
     },
     secs(2),

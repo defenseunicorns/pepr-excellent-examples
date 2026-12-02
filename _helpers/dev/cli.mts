@@ -117,16 +117,16 @@ program.command('test')
       throw new Error(`Failed to run npm install in ${peprExcellentExamplesRepo}. Check package.json and package-lock.json. Error: ${err.message}`);
     }
 
-    // Use the active workspace pin for build/deploy/version/init so dependency
-    // updates are tested with their declared version rather than the latest tag.
-    // Explicit local/custom tarballs retain precedence.
+    // Use the active workspace's exact Pepr pin for build and integration tests.
+    // Every downstream CLI invocation inherits this spec; tarball overrides
+    // continue to use the package selected above.
     if (process.env.PEPR_PACKAGE) {
       process.env.PEPR_SPEC = `file:${process.env.PEPR_PACKAGE}`;
     } else {
-      const manifest = JSON.parse(readFileSync(resolve(process.cwd(), 'package.json'), 'utf8'));
-      const version = manifest.dependencies?.pepr;
+      const manifest = resolve(process.cwd(), 'package.json');
+      const version = JSON.parse(readFileSync(manifest, 'utf8')).dependencies?.pepr;
       assert(typeof version === 'string' && /^\d+\.\d+\.\d+$/.test(version),
-        'Expected an exact Pepr version in the active workspace dependencies');
+        `Expected an exact Pepr version in ${manifest}`);
       process.env.PEPR_SPEC = `pepr@${version}`;
     }
 

@@ -9,7 +9,7 @@ import { up, down } from '../src/cluster';
 import { findUpSync } from 'find-up'
 import { getPeprAlias } from '../src/pepr'
 import { rewriteWorkspacePeprPins, restoreWorkspacePeprPins } from '../src/peprPins'
-import { copyFileSync, mkdirSync, renameSync, rmSync } from 'fs';
+import { copyFileSync, mkdirSync, readFileSync, renameSync, rmSync } from 'fs';
 import assert from 'node:assert';
 
 
@@ -54,7 +54,7 @@ program.command('test')
   .description('run tests')
   .addOption(
     new Option('-s, --suite <suite>', 'suite type')
-      .choices(['unit', 'e2e', 'all'])
+      .choices(['unit', 'build', 'e2e', 'all'])
       .default('all')
   )
   .addOption(
@@ -117,14 +117,16 @@ program.command('test')
       throw new Error(`Failed to run npm install in ${peprExcellentExamplesRepo}. Check package.json and package-lock.json. Error: ${err.message}`);
     }
 
-    // Resolve the pepr spec exactly once per run. The concrete spec is exported
-    // as PEPR_SPEC and inherited by the spawned vitest child, so every downstream
-    // `npx` call (build/deploy/version/init) reuses the cached package instead of
-    // re-resolving the `pepr@latest` dist-tag and re-downloading each time.
+    // Use the active workspace pin for build/deploy/version/init so dependency
+    // updates are tested with their declared version rather than the latest tag.
+    // Explicit local/custom tarballs retain precedence.
     if (process.env.PEPR_PACKAGE) {
       process.env.PEPR_SPEC = `file:${process.env.PEPR_PACKAGE}`;
     } else {
-      const version = execSync(`npm view pepr@latest version`).toString().trim();
+      const manifest = JSON.parse(readFileSync(resolve(process.cwd(), 'package.json'), 'utf8'));
+      const version = manifest.dependencies?.pepr;
+      assert(typeof version === 'string' && /^\d+\.\d+\.\d+$/.test(version),
+        'Expected an exact Pepr version in the active workspace dependencies');
       process.env.PEPR_SPEC = `pepr@${version}`;
     }
 
@@ -135,6 +137,7 @@ program.command('test')
       passthru = passthru || []
       switch (suite) {
         case 'unit':  testUnit(passthru)      ; break
+        case 'build': testBuild(passthru)    ; break
         case 'e2e':   await testE2e(passthru) ; break
         case 'all':   await testAll(passthru) ; break
       }
@@ -223,6 +226,19 @@ function testUnit(passthru) {
     ],
     { stdio: 'inherit' }
   )
+}
+
+function testBuild(passthru) {
+  const result = spawnSync(
+    "vitest", [
+      "run",
+      "--reporter", "verbose",
+      ...passthru,
+      "build.test.ts",
+    ],
+    { stdio: 'inherit', cwd: process.env.PWD }
+  )
+  if (result.status !== 0) { throw result }
 }
 
 async function testE2e(passthru) {

@@ -1,40 +1,32 @@
-# Please see the documentation for all configuration options:
-# https://docs.github.com/github/administering-a-repository/configuration-options-for-dependency-updates
-
+# Routine maintenance is batched; security fixes remain event-driven.
 version: 2
 updates:
   - package-ecosystem: npm
-
-    # root dir + children; single level, non-recursive (recursive would be "**/*")
-    #   https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file#directories
-    directories: [ "*" ]
-
+    # Include standalone examples as well as the root npm workspace.
+    directories: ["*"]
+    # These settings apply only to version updates, not security fixes.
     schedule:
-      interval: daily
+      interval: weekly
     cooldown:
       default-days: 7
+    open-pull-requests-limit: 2
 
-    # https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference#groups--
-    groups:
-      prod:
-        dependency-type: "production"
-        update-types: 
-          - "minor"
-          - "patch"
-      dev:
-        dependency-type: "development"
-        update-types: 
-          - "minor"
-          - "patch"
-      prod-major:
-        dependency-type: "production"
-        update-types: 
-          - "major"
-      dev-major:
-        dependency-type: "development"
-        update-types: 
-          - "major"
-
+    # Major upgrades are deliberate compatibility work. Security fixes may
+    # still upgrade to a new major because allow.update-types is version-only.
     allow:
-      - dependency-type: "production"
-      - dependency-type: "development"
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-patch
+
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+      pepr:
+        applies-to: version-updates
+        patterns: ["pepr"]
+      maintenance:
+        applies-to: version-updates
+        patterns: ["*"]
+        exclude-patterns: ["pepr"]

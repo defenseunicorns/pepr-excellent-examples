@@ -41,8 +41,8 @@
     "pepr": "2.0.8"
   },
   "devDependencies": {
-    "@types/node": "^24.1.0",
-    "typescript": "5.8.3",
+    "@types/node": "^24.19.4",
+    "typescript": "5.9.3",
     "vitest": "^5.1.2"
   },
   "scripts": {

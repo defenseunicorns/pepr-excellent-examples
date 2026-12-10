@@ -38,7 +38,7 @@
     }
   },
   "dependencies": {
-    "pepr": "2.0.8"
+    "pepr": "2.0.9"
   },
   "devDependencies": {
     "@types/node": "^24.1.0",

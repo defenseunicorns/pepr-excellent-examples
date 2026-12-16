@@ -8,6 +8,11 @@ Here, you'll find practical implementations of Pepr Modules to cover various sce
 
 Most examples are designed around a test suite that demonstrates / verifies how they work.
 
+The Pepr version in use is printed
+as `Pepr Version under test` in the logs. Local and custom package overrides use the selected
+tarball for both the SDK and CLI. Local runs restore the original package manifests
+and lockfile afterward; run `npm ci` to restore the installed dependencies as well.
+
 To run all example suites:
 
 ```sh

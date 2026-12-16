@@ -2,8 +2,9 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    # Include standalone examples as well as the root npm workspace.
-    directories: ["*"]
+    # The root lockfile manages all npm workspaces; avoid updating them independently.
+    # hello-pepr-load is the only standalone npm project.
+    directories: ["/", "/hello-pepr-load"]
     # These settings apply only to version updates, not security fixes.
     schedule:
       interval: weekly

@@ -7,9 +7,8 @@ import { differ } from '../src/deps/differ';
 import { writer } from '../src/deps/writer';
 import { up, down } from '../src/cluster';
 import { findUpSync } from 'find-up'
-import { getPeprAlias } from '../src/pepr'
-import { rewriteWorkspacePeprPins, restoreWorkspacePeprPins } from '../src/peprPins'
-import { copyFileSync, mkdirSync, readFileSync, renameSync, rmSync } from 'fs';
+import { preparePeprUnderTest } from '../src/peprUnderTest'
+import { copyFileSync, mkdirSync, rmSync } from 'fs';
 import assert from 'node:assert';
 
 
@@ -49,6 +48,8 @@ program.command('deps')
       console.log(updates)
     }
   })
+
+let restorePeprUnderTest = () => {};
 
 program.command('test')
   .description('run tests')
@@ -98,39 +99,20 @@ program.command('test')
       process.env.PEPR_IMAGE = thisCommand.opts().image
     }
 
-    // When PEPR_PACKAGE points at a tarball, rewrite every workspace's
-    // pepr pin to the same `file:` spec so npm resolves a single pepr
-    // version across the whole workspace tree. Without this, workspaces'
-    // hard-pinned pepr@X.Y.Z conflicts with the dev tarball at install.
+    const prepared = preparePeprUnderTest(
+      peprExcellentExamplesRepo,
+      process.env.PEPR_PACKAGE,
+      thisCommand.opts().kfc,
+    );
+    process.env.PEPR_SPEC = prepared.spec;
+    restorePeprUnderTest = prepared.restore;
+
     try {
-      if (process.env.PEPR_PACKAGE) {
-        rewriteWorkspacePeprPins(peprExcellentExamplesRepo, `file:${process.env.PEPR_PACKAGE}`);
-        execSync(`npm install ${process.env.PEPR_PACKAGE}`, { cwd: peprExcellentExamplesRepo });
-      }
-      process.env.KFC_PACKAGE = thisCommand.opts().kfc
-      backupPackageJSON();
-      execSync('npm install', { cwd: peprExcellentExamplesRepo });
-    } catch (err) {
-      if (process.env.CI !== 'true') {
-        restoreWorkspacePeprPins(peprExcellentExamplesRepo);
-      }
-      throw new Error(`Failed to run npm install in ${peprExcellentExamplesRepo}. Check package.json and package-lock.json. Error: ${err.message}`);
+      printTestInfo();
+    } catch (error) {
+      if (process.env.CI !== 'true') restorePeprUnderTest();
+      throw error;
     }
-
-    // Use the active workspace's exact Pepr pin for build and integration tests.
-    // Every downstream CLI invocation inherits this spec; tarball overrides
-    // continue to use the package selected above.
-    if (process.env.PEPR_PACKAGE) {
-      process.env.PEPR_SPEC = `file:${process.env.PEPR_PACKAGE}`;
-    } else {
-      const manifest = resolve(process.cwd(), 'package.json');
-      const version = JSON.parse(readFileSync(manifest, 'utf8')).dependencies?.pepr;
-      assert(typeof version === 'string' && /^\d+\.\d+\.\d+$/.test(version),
-        `Expected an exact Pepr version in ${manifest}`);
-      process.env.PEPR_SPEC = `pepr@${version}`;
-    }
-
-    printTestInfo()
   })
   .action(async ({suite, passthru}) => {
     try{
@@ -144,8 +126,7 @@ program.command('test')
     }
     finally{
       if(process.env.CI !== 'true') {
-        restorePackageJSON();
-        restoreWorkspacePeprPins(peprExcellentExamplesRepo);
+        restorePeprUnderTest();
       }
     }
   })
@@ -176,27 +157,6 @@ function buildLocalPepr(outputDirectory: string) {
   execSync(`npm run build ${suppressOutput}`, { cwd: peprRepoLocation });
   copyFileSync(`${peprRepoLocation}/${peprBuild}`, `${outputDirectory}/${peprBuild}`)
   return `${outputDirectory}/${peprBuild}`;
-}
-
-function restorePackageJSON() {
-  if (basename(process.cwd()) !== '_helpers' && !getPeprAlias().startsWith('pepr') || process.env.KFC_PACKAGE === "kubernetes-fluent-client-0.0.0-development.tgz") {
-    renameSync(`${peprExcellentExamplesRepo}/package-lock.json.bak`, `${peprExcellentExamplesRepo}/package-lock.json`);
-    renameSync(`${peprExcellentExamplesRepo}/package.json.bak`, `${peprExcellentExamplesRepo}/package.json`);
-    renameSync(`${process.cwd()}/package.json.bak`, `${process.cwd()}/package.json`);
-  }
-}
-
-function backupPackageJSON() {
-  if (basename(process.cwd()) !== '_helpers' && !getPeprAlias().startsWith('pepr') || process.env.KFC_PACKAGE === "kubernetes-fluent-client-0.0.0-development.tgz") {
-    copyFileSync(`${peprExcellentExamplesRepo}/package-lock.json`, `${peprExcellentExamplesRepo}/package-lock.json.bak`);
-    copyFileSync(`${peprExcellentExamplesRepo}/package.json`, `${peprExcellentExamplesRepo}/package.json.bak`);
-    copyFileSync(`${process.cwd()}/package.json`, `${process.cwd()}/package.json.bak`);
-    execSync(`npm i ${getPeprAlias()}`);
-    if(process.env.KFC_PACKAGE === "kubernetes-fluent-client-0.0.0-development.tgz") {
-      execSync(`npm install ${process.env.KFC_PACKAGE}`, { cwd: peprExcellentExamplesRepo });
-    }
-    rmSync(`${peprExcellentExamplesRepo}/package-lock.json`);
-  }
 }
 
 function validateCustomPackage(parentDir: string) {

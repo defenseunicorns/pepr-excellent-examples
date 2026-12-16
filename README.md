@@ -8,6 +8,12 @@ Here, you'll find practical implementations of Pepr Modules to cover various sce
 
 Most examples are designed around a test suite that demonstrates / verifies how they work.
 
+Build and E2E test runs resolve `pepr@latest` once, then install that exact version
+across the workspaces and use it for every Pepr CLI command. The version is printed
+as `Pepr Version under test`. Local and custom package overrides use the selected
+tarball for both the SDK and CLI. Local runs restore the original package manifests
+and lockfile afterward; run `npm ci` to restore the installed dependencies as well.
+
 To run all example suites:
 
 ```sh

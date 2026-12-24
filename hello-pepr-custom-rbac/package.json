@@ -28,7 +28,7 @@
   },
   "devDependencies": {
     "vitest": "^5.1.2",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "kubernetes-fluent-client": "^3.12.8",
     "typescript": "5.9.3"
   },
